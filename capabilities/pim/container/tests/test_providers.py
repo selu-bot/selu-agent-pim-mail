@@ -384,8 +384,8 @@ class WhatTheSkillMayReach(unittest.TestCase):
             self.assertEqual(secret, name in ("PASSWORD", "CALENDAR_PASSWORD"), name)
 
     def test_the_settings_read_the_same_in_the_manifest_and_in_both_languages(self):
-        english = yaml.safe_load(read("i18n", "en.yaml"))["capabilities"]["pim"]["credentials"]
-        german = yaml.safe_load(read("i18n", "de.yaml"))["capabilities"]["pim"]["credentials"]
+        english = yaml.safe_load(read("i18n", "en.yaml"))["capabilities"]["pim-mail"]["credentials"]
+        german = yaml.safe_load(read("i18n", "de.yaml"))["capabilities"]["pim-mail"]["credentials"]
         for entry in self.MANIFEST["credentials"]:
             name = entry["name"]
             self.assertEqual(english[name]["label"], entry["label"], name)
@@ -403,7 +403,7 @@ class WhatTheSkillMayReach(unittest.TestCase):
 
     def test_the_provider_field_names_every_provider(self):
         for path in (("i18n", "en.yaml"), ("i18n", "de.yaml")):
-            described = yaml.safe_load(read(*path))["capabilities"]["pim"]["credentials"]["PROVIDER"]["description"]
+            described = yaml.safe_load(read(*path))["capabilities"]["pim-mail"]["credentials"]["PROVIDER"]["description"]
             for preset in providers.PRESETS:
                 self.assertIn(preset.name, described, path)
 

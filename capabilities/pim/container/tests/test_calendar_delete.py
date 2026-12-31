@@ -157,7 +157,7 @@ class OneEvent(Deleting):
         event = self.listed("Zahnarzt Dr. Müller")[0]
         response = server.PimCapabilityServicer().Invoke(
             capability_pb2.InvokeRequest(
-                tool_name=TOOL, capability_id="pim",
+                tool_name=TOOL, capability_id="pim-mail",
                 # What Selu's own arguments look like when they reach a tool.
                 args_json=json.dumps(self.named(event)).encode(),
                 config_json=json.dumps(self.config).encode(),
@@ -525,7 +525,7 @@ class WhenItCannotBeDeleted(Deleting):
         ):
             response = server.PimCapabilityServicer().Invoke(
                 capability_pb2.InvokeRequest(
-                    tool_name=TOOL, capability_id="pim",
+                    tool_name=TOOL, capability_id="pim-mail",
                     args_json=json.dumps(self.named(event, **more)).encode(),
                     config_json=json.dumps(self.config).encode(),
                 ),
@@ -862,10 +862,10 @@ class TheApproval(unittest.TestCase):
         ):
             with self.subTest(locale=locale):
                 texts = load("i18n", f"{locale}.yaml")
-                asked = texts["approval"]["tools"][f"pim__{TOOL}"]
+                asked = texts["approval"]["tools"][f"pim-mail__{TOOL}"]
                 self.assertEqual(asked["label"], label)
                 self.assertIn(words, asked["message"])
-                shown = texts["capabilities"]["pim"]["tools"][TOOL]
+                shown = texts["capabilities"]["pim-mail"]["tools"][TOOL]
                 self.assertEqual(shown["display_name"], label)
                 self.assertTrue(shown["description"])
 

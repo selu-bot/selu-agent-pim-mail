@@ -404,7 +404,7 @@ class OverGrpc(ListenerTest):
             tool_name=tool,
             args_json=json.dumps(args).encode(),
             config_json=json.dumps(CONFIG).encode(),
-            capability_id="pim",
+            capability_id="pim-mail",
         )
 
     def test_chunks_arrive_and_the_stream_ends_when_the_caller_lets_go(self):

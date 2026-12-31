@@ -6,7 +6,9 @@ SMTP for sending, CalDAV for the calendar. Check, read, search and send
 mail, read what is inside attachments, watch the inbox, list calendars,
 read, create, change and delete events.
 
-German name: **E-Mail & Kalender**. Skill id: `pim-mail`.
+German name: **E-Mail & Kalender**. Skill id: `pim-mail`. Capability id:
+`pim-mail` (the tools are `pim-mail__check_email`, …); until 0.2.0 it was
+`pim`, see [The capability's name](#the-capabilitys-name).
 
 ## Providers
 
@@ -466,6 +468,29 @@ do it from now on" for it, and a spoken yes is not enough.
 - The result says what went: `deleted` is `event`, `occurrence` or `series`,
   with `summary`, `start`, `calendar` and a `message`; `invited` when other
   people were on the event, since the calendar server may tell them.
+
+## The capability's name
+
+Until 0.2.0 the capability was called `pim`, like the capability of the
+skill this one was built from. A Selu up to 1.1.0 keeps everything of a
+capability under that name alone: what people entered, the permissions of
+the tools, what is watched. With both skills installed they shared it, and
+got in each other's way. From 0.2.1 the capability is `pim-mail`, and the
+manifest says `formerly: [pim]`.
+
+What the update to 0.2.1 does depends on the Selu:
+
+| Selu | What happens | What people do |
+| --- | --- | --- |
+| 1.1.1 and later | `formerly` tells Selu that this is the same capability. Everything stays: what people entered, permissions, watches. | Nothing |
+| up to 1.1.0 | `formerly` is not known there. Selu finds no permissions under the new name and takes the skill out of use ("Needs set-up") until an administrator finishes the set-up. What people had entered stays stored under the old name, unused. | The administrator: System → Skills → Mail & Calendar → finish the set-up (confirm the permissions). Then each person, under Your Selu → What I can do → Mail & Calendar: the email address and the password, and, only if they had filled them in before, the provider, the calendar fields, the login name and the addresses of their own server. Or update Selu to 1.1.1: at its first start it gives the skill back what was entered and puts it in use again. |
+
+For that reason 0.2.1 should go out after Selu 1.1.1 is published: a Selu
+updates its skills by itself within twelve hours, and on a Selu up to 1.1.0
+that would switch this skill off for everyone who uses it.
+
+`tests/test_manifest.py` (`ANameOfItsOwn`) holds the name, `formerly`, and
+that every tool the texts name is called `pim-mail__…`.
 
 ## Tests
 

@@ -1,4 +1,11 @@
-id: pim
+# The capability has a name of its own.  Until 0.2.0 it was called `pim`,
+# the same as another mail skill's: a Selu up to 1.1.0 keeps everything of a
+# capability under that name, so the two skills read and wrote each other's
+# settings when both were installed.  `formerly` tells a Selu that knows the
+# line (1.1.1 and later) that this is the same capability, so that what
+# people entered for it comes along.
+id: pim-mail
+formerly: [pim]
 class: tool
 image: selu-cap-pim-mail:latest
 
