@@ -44,7 +44,7 @@ class Account(unittest.TestCase):
         return server.PimCapabilityServicer().Invoke(
             capability_pb2.InvokeRequest(
                 tool_name=tool,
-                capability_id="pim",
+                capability_id="pim-mail",
                 args_json=json.dumps(args).encode(),
                 config_json=json.dumps(CONFIG).encode(),
             ),

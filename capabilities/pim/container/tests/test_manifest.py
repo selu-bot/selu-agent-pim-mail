@@ -88,11 +88,60 @@ class RiskClasses(unittest.TestCase):
 
     def test_every_tool_has_a_name_and_description_in_english_and_german(self):
         for language in ("en", "de"):
-            texts = load("i18n", f"{language}.yaml")["capabilities"]["pim"]["tools"]
+            texts = load("i18n", f"{language}.yaml")["capabilities"]["pim-mail"]["tools"]
             for name in TOOLS:
                 self.assertTrue(texts[name]["display_name"].strip(), (language, name))
                 self.assertTrue(texts[name]["description"].strip(), (language, name))
             self.assertEqual(set(texts), set(TOOLS), language)
+
+
+class ANameOfItsOwn(unittest.TestCase):
+    """The capability is not called like another skill's.
+
+    A Selu up to 1.1.0 keeps everything of a capability under the name the
+    package gives it: tool settings, what people entered, what it watches.
+    Until 0.2.0 this one was called `pim` like another mail skill's, and with
+    both installed each read and wrote the other's.
+    """
+
+    NAME = "pim-mail"
+
+    def test_the_capability_has_this_skills_name_and_says_what_it_was_called(self):
+        self.assertEqual(MANIFEST["id"], self.NAME)
+        self.assertEqual(MANIFEST["id"], load("agent.yaml")["id"])
+        # A Selu that knows `formerly` carries over what people entered.
+        self.assertEqual(MANIFEST["formerly"], ["pim"])
+        self.assertEqual([entry["id"] for entry in load("agent.yaml")["capabilities"]], [self.NAME])
+
+    def test_every_tool_the_texts_name_is_this_capabilitys(self):
+        import re
+
+        names = re.compile(r"(?<![A-Za-z0-9_-])([A-Za-z0-9][A-Za-z0-9_-]*?)__([a-z_]+)")
+        # Tools of Selu itself and of other skills the instructions send to.
+        elsewhere = {"web"}
+        for parts in (("agent.md",), ("agent.de.md",), ("capabilities", "pim", "prompt.md"),
+                      ("capabilities", "pim", "prompt.de.md"), ("i18n", "en.yaml"), ("i18n", "de.yaml")):
+            with open(os.path.join(REPO, *parts), encoding="utf-8") as handle:
+                text = handle.read()
+            for capability, tool in names.findall(text):
+                if capability in elsewhere:
+                    continue
+                self.assertEqual(capability, self.NAME, (parts, f"{capability}__{tool}"))
+                self.assertIn(tool, TOOLS, (parts, tool))
+
+    def test_the_translations_are_filed_under_the_capabilitys_name(self):
+        for language in ("en", "de"):
+            texts = load("i18n", f"{language}.yaml")
+            self.assertEqual(list(texts["capabilities"]), [self.NAME], language)
+            for card in texts["approval"]["tools"]:
+                self.assertTrue(card.startswith(f"{self.NAME}__"), (language, card))
+
+    def test_the_instructions_say_what_to_enter_again_after_the_rename(self):
+        for name, place in (("agent.md", "What I can do"), ("agent.de.md", "Was ich kann")):
+            with open(os.path.join(REPO, name), encoding="utf-8") as handle:
+                text = handle.read()
+            self.assertIn("0.2.1", text, name)
+            self.assertIn(place, text, name)
 
 
 class CalendarToolsSayWhatTheyCanSet(unittest.TestCase):
@@ -113,7 +162,7 @@ class CalendarToolsSayWhatTheyCanSet(unittest.TestCase):
     def test_changing_an_event_asks_first_in_both_languages(self):
         for language in ("en", "de"):
             cards = load("i18n", f"{language}.yaml")["approval"]["tools"]
-            for tool in ("pim__create_calendar_event", "pim__update_calendar_event"):
+            for tool in ("pim-mail__create_calendar_event", "pim-mail__update_calendar_event"):
                 self.assertTrue(cards[tool]["label"].strip(), (language, tool))
                 self.assertTrue(cards[tool]["message"].strip(), (language, tool))
 
@@ -203,13 +252,13 @@ class WhatThePersonReadsBesideThePassword(unittest.TestCase):
 
     def test_it_names_imap_and_the_question_that_gets_the_reason(self):
         for language, question in (("en", "Does my mail work?"), ("de", "Funktionieren meine E-Mails?")):
-            fields = load("i18n", f"{language}.yaml")["capabilities"]["pim"]["credentials"]
+            fields = load("i18n", f"{language}.yaml")["capabilities"]["pim-mail"]["credentials"]
             hint = fields["PASSWORD"]["description"]
             self.assertIn("IMAP", hint, language)
             self.assertIn(question, hint, language)
 
     def test_the_manifest_says_the_same_as_the_english_text(self):
-        fields = load("i18n", "en.yaml")["capabilities"]["pim"]["credentials"]
+        fields = load("i18n", "en.yaml")["capabilities"]["pim-mail"]["credentials"]
         for credential in MANIFEST["credentials"]:
             self.assertEqual(credential["description"], fields[credential["name"]]["description"], credential["name"])
 

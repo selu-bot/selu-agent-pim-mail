@@ -17,4 +17,4 @@ i18n:
     - en
     - de
 capabilities:
-  - id: pim
+  - id: pim-mail

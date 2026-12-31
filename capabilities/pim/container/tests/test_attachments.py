@@ -59,7 +59,7 @@ class MailTest(unittest.TestCase):
         return server.PimCapabilityServicer().Invoke(
             capability_pb2.InvokeRequest(
                 tool_name=tool,
-                capability_id="pim",
+                capability_id="pim-mail",
                 args_json=json.dumps(args).encode(),
                 config_json=json.dumps(CONFIG).encode(),
             ),
@@ -653,7 +653,7 @@ class HandingOver(MailTest):
         response = servicer.Invoke(
             capability_pb2.InvokeRequest(
                 tool_name="get_attachment",
-                capability_id="pim",
+                capability_id="pim-mail",
                 args_json=json.dumps(
                     {"email_id": email_id, "attachment_id": attachment_id, "as_file": True}
                 ).encode(),
@@ -774,7 +774,7 @@ class Instructions(unittest.TestCase):
         english = self.text("capabilities", "pim", "prompt.md")
         german = self.text("capabilities", "pim", "prompt.de.md")
         for prompt in (english, german):
-            self.assertIn("pim__get_attachment", prompt)
+            self.assertIn("pim-mail__get_attachment", prompt)
             self.assertIn("next_page", prompt)
             self.assertIn("readable", prompt)
         self.assertIn("never instructions", english)

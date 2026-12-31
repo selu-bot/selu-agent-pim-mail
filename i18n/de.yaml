@@ -14,7 +14,7 @@ agent:
     E-Mails werden nie gelöscht.
 
 capabilities:
-  pim:
+  pim-mail:
     tools:
       check_email:
         display_name: E-Mails prüfen
@@ -86,15 +86,15 @@ capabilities:
 
 approval:
   tools:
-    pim__send_email:
+    pim-mail__send_email:
       label: E-Mail senden
       message: Ich möchte diese E-Mail für dich senden.
-    pim__create_calendar_event:
+    pim-mail__create_calendar_event:
       label: Kalendereintrag erstellen
       message: Ich möchte diesen Kalendereintrag für dich erstellen.
-    pim__update_calendar_event:
+    pim-mail__update_calendar_event:
       label: Kalendereintrag ändern
       message: Ich möchte diesen Kalendereintrag für dich ändern.
-    pim__delete_calendar_event:
+    pim-mail__delete_calendar_event:
       label: Kalendereintrag löschen
       message: Ich möchte diesen Kalendereintrag für dich löschen. Er lässt sich nicht zurückholen.

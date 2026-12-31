@@ -13,7 +13,7 @@ agent:
     connects their own mailbox. It never deletes email.
 
 capabilities:
-  pim:
+  pim-mail:
     tools:
       check_email:
         display_name: Check email
@@ -85,15 +85,15 @@ capabilities:
 
 approval:
   tools:
-    pim__send_email:
+    pim-mail__send_email:
       label: Send email
       message: I want to send this email for you.
-    pim__create_calendar_event:
+    pim-mail__create_calendar_event:
       label: Create calendar event
       message: I want to create this calendar event for you.
-    pim__update_calendar_event:
+    pim-mail__update_calendar_event:
       label: Change calendar event
       message: I want to change this calendar event for you.
-    pim__delete_calendar_event:
+    pim-mail__delete_calendar_event:
       label: Delete calendar event
       message: I want to delete this calendar event for you. It cannot be brought back.

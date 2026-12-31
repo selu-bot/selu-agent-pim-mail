@@ -286,7 +286,7 @@ class InvokeContractTests(unittest.TestCase):
     def request(self, tool_name="check_email", args=b"{}"):
         return capability_pb2.InvokeRequest(
             tool_name=tool_name,
-            capability_id="pim",
+            capability_id="pim-mail",
             args_json=args,
             config_json=self.config,
         )
