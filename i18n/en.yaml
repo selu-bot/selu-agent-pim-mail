@@ -53,7 +53,7 @@ capabilities:
         description: "The address of your mailbox, for example name@gmx.de. Where your mail is follows from it."
       PASSWORD:
         label: "Password"
-        description: "The password of the mailbox. Where your provider wants an app password from a program (with two-step sign-in, mostly), that one."
+        description: "The password of the mailbox, or an app password where your provider wants one from a program (with two-step sign-in, mostly). GMX, WEB.DE, freenet and mail.de let a program in only after IMAP is switched on in their settings. If the check says it could not sign in, ask your Selu in the chat “Does my mail work?”: it names what is missing."
       PROVIDER:
         label: "Provider"
         description: "Leave empty when your address ends in your provider's name, like name@gmx.de. Otherwise one of: GMX, GMX.com, WEB.DE, Posteo, mailbox.org, Fastmail, T-Online, freenet, mail.de, IONOS, IONOS.com, IONOS UK, STRATO. For a server of your own: custom."

@@ -407,7 +407,7 @@ credentials:
     scope: user
     required: true
     label: "Password"
-    description: "The password of the mailbox. Where your provider wants an app password from a program (with two-step sign-in, mostly), that one."
+    description: "The password of the mailbox, or an app password where your provider wants one from a program (with two-step sign-in, mostly). GMX, WEB.DE, freenet and mail.de let a program in only after IMAP is switched on in their settings. If the check says it could not sign in, ask your Selu in the chat “Does my mail work?”: it names what is missing."
   - name: PROVIDER
     scope: user
     credential_type: text

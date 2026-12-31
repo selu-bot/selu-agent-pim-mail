@@ -54,7 +54,7 @@ capabilities:
         description: "Die Adresse deines Postfachs, zum Beispiel name@gmx.de. Aus ihr ergibt sich, wo deine E-Mails liegen."
       PASSWORD:
         label: "Passwort"
-        description: "Das Passwort des Postfachs. Wo dein Anbieter von einem Programm ein App-Passwort verlangt (meist mit Zwei-Faktor-Anmeldung), dieses."
+        description: "Das Passwort des Postfachs oder ein App-Passwort, wo dein Anbieter von einem Programm eines verlangt (meist mit Zwei-Faktor-Anmeldung). GMX, WEB.DE, freenet und mail.de lassen ein Programm erst hinein, wenn IMAP in ihren Einstellungen eingeschaltet ist. Sagt die Prüfung, die Anmeldung habe nicht geklappt, frag dein Selu im Chat „Funktionieren meine E-Mails?“: Es nennt, was fehlt."
       PROVIDER:
         label: "Anbieter"
         description: "Leer lassen, wenn deine Adresse auf den Namen deines Anbieters endet, wie name@gmx.de. Sonst einer von: GMX, GMX.com, WEB.DE, Posteo, mailbox.org, Fastmail, T-Online, freenet, mail.de, IONOS, IONOS.com, IONOS UK, STRATO. Für einen eigenen Server: custom."

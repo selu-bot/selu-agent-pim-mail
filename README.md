@@ -63,9 +63,14 @@ enters their own; two people on one Selu can be at two providers.
 | Calendar address | Only when the calendar has an address of its own |
 
 When the settings are saved, Selu tries the mailbox and says whether the
-sign-in worked. Afterwards, asking the Selu "does my mail work?" runs
-`check_connection`, which tries reading, sending and the calendar one by
-one and says what the provider needs when a part does not work.
+sign-in worked. When it did not, Selu only says "I couldn't sign in with
+what you entered", whatever the reason was: IMAP not switched on at the
+provider, an app password that is needed, a wrong password, or a server
+that could not be reached. The reason comes from asking the Selu in the
+chat "does my mail work?". That runs `check_connection`, which tries
+reading, sending and the calendar one by one and says what the provider
+needs when a part does not work. The text beside the password field says
+so too.
 
 ### What each provider needs first
 

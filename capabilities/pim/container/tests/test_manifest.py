@@ -196,6 +196,23 @@ class Declaration(unittest.TestCase):
         self.assertEqual(credential["scope"], "user")
 
 
+class WhatThePersonReadsBesideThePassword(unittest.TestCase):
+    """When the check on saving fails, Selu only says that the sign-in did not
+    work, never why. The text beside the password is where the person looks."""
+
+    def test_it_names_imap_and_the_question_that_gets_the_reason(self):
+        for language, question in (("en", "Does my mail work?"), ("de", "Funktionieren meine E-Mails?")):
+            fields = load("i18n", f"{language}.yaml")["capabilities"]["pim"]["credentials"]
+            hint = fields["PASSWORD"]["description"]
+            self.assertIn("IMAP", hint, language)
+            self.assertIn(question, hint, language)
+
+    def test_the_manifest_says_the_same_as_the_english_text(self):
+        fields = load("i18n", "en.yaml")["capabilities"]["pim"]["credentials"]
+        for credential in MANIFEST["credentials"]:
+            self.assertEqual(credential["description"], fields[credential["name"]]["description"], credential["name"])
+
+
 class WhatTheJudgingReads(unittest.TestCase):
     """The server's judging reads the kind's description, up to 600 characters."""
 
