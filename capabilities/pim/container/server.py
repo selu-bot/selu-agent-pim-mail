@@ -2638,6 +2638,9 @@ def handle_check_calendar(args: dict, config: dict) -> str:
                             event_data = {
                                 "id": f"{uid}@{start_text}" if repeats else uid,
                                 "uid": uid,
+                                # One date of an event that takes place
+                                # again and again.
+                                "repeats": repeats,
                                 "status": str(component.get("STATUS", "")).strip().lower(),
                                 "attendees": [
                                     address for address in (
@@ -2671,15 +2674,35 @@ def handle_check_calendar(args: dict, config: dict) -> str:
         log.info("check_calendar: returning %d events", len(events))
         result = {"events": events, "total": len(events)}
         if not_read:
-            result["calendars_not_read"] = [name for name, _ in not_read]
+            result["calendars_not_read"] = [
+                {"calendar": name, "reason": why_not_read(e)} for name, e in not_read
+            ]
             result["note"] = (
                 "These calendars could not be read just now, so their events are missing "
-                f"from this list: {name_list([name for name, _ in not_read])}. Say so."
+                "from this list: "
+                + "; ".join(f"{shown(name)} ({why_not_read(e)})" for name, e in not_read)
+                + ". Say so."
             )
         return json.dumps(result)
 
     except Exception as e:
         raise visible_failure("check_calendar", e, calendar_failure(account)) from None
+
+
+def why_not_read(exc: Exception) -> str:
+    """Why a calendar gave no answer, in a few words fit for the person.
+    What the server itself said stays in the log."""
+    if isinstance(exc, caldav.lib.error.AuthorizationError):
+        return "the server refused access to it"
+    if isinstance(exc, caldav.lib.error.NotFoundError):
+        return "the server no longer finds it"
+    if isinstance(exc, TimeoutError) or "timed out" in str(exc).lower() or "timeout" in type(exc).__name__.lower():
+        return "the server did not answer in time"
+    if isinstance(exc, OSError):
+        return "the server could not be reached"
+    if isinstance(exc, caldav.lib.error.DAVError):
+        return "the server answered with an error"
+    return "its answer could not be read"
 
 
 def unknown_calendar(name: Any, available: list, from_settings: bool = False) -> ToolFailure:
@@ -2894,6 +2917,13 @@ def event_uid_of(event_id: Any) -> str:
     if at and uid and re.match(r"^\d{4}-\d{2}-\d{2}(T[\d:.+\-Z]+)?$", start):
         return uid
     return text
+
+
+def event_start_of(event_id: Any) -> str:
+    """The start in the id of one occurrence of a repeating event; empty
+    for an id that carries none."""
+    text = str(event_id or "").strip()
+    return text[len(event_uid_of(text)) + 1:] if event_uid_of(text) != text else ""
 
 
 def event_address(cal: Any, uid: str) -> str:
@@ -3116,6 +3146,357 @@ def handle_update_calendar_event(args: dict, config: dict) -> str:
         raise visible_failure("update_calendar_event", e, calendar_failure(account)) from None
 
 
+# ── Deleting an event ────────────────────────────────────────────────────────
+#
+# What is deleted is gone: the server keeps no copy this skill could bring
+# back.  So the call names the event it means - its id, its title and its
+# start, as check_calendar lists them - and nothing is deleted unless the
+# event on the server is that one.  The title and the start are what the
+# person is shown when they are asked; an event with another title, or at
+# another time, is never deleted under their name.
+#
+# A repeating event is two different things to delete: one date, or all of
+# them.  Which one is said in `scope`, and never guessed.
+#
+# Every answer in which nothing was deleted is a failure with a sentence of
+# its own, never a result: Selu writes down a result as "done".
+
+THIS_OCCURRENCE = "this_occurrence"
+WHOLE_SERIES = "whole_series"
+SCOPES = {
+    "this_occurrence": THIS_OCCURRENCE, "occurrence": THIS_OCCURRENCE,
+    "whole_series": WHOLE_SERIES, "series": WHOLE_SERIES,
+}
+
+
+def read_scope(value: Any) -> Optional[str]:
+    text = "_".join(str(value or "").strip().lower().replace("-", " ").split())
+    if not text:
+        return None
+    if text not in SCOPES:
+        raise ToolFailure(
+            "invalid_arguments",
+            "scope is this_occurrence (only the one date) or whole_series (every date). "
+            "Leave it out for an event that does not repeat.",
+        )
+    return SCOPES[text]
+
+
+def same_title(one: str, other: str) -> bool:
+    return " ".join(one.split()).casefold() == " ".join(other.split()).casefold()
+
+
+def also_holding(calendars: list, found_in: Any, uid: str) -> list[str]:
+    """The other calendars that keep an event under this id too."""
+    names = []
+    for cal in calendars:
+        if cal is found_in:
+            continue
+        try:
+            response = cal.client.request(event_address(cal, uid))
+            if response.status == 200 and uid in caltext.uids_in(response.raw):
+                names.append(cal.name or "Unknown")
+        except Exception as e:
+            log.debug("delete_calendar_event: %s was not asked: %s", cal.name, type(e).__name__)
+    return names
+
+
+def handle_delete_calendar_event(args: dict, config: dict) -> str:
+    """Delete an event, or one occurrence of a repeating event."""
+    event_id = args.get("event_id") or args.get("uid")
+    uid = event_uid_of(event_id)
+    if not uid or uid.startswith("no-uid-"):
+        raise ToolFailure(
+            "invalid_arguments",
+            "Pass event_id: the id of the event as check_calendar returned it.",
+        )
+    scope = read_scope(args.get("scope"))
+    named_title = " ".join(str(args.get("summary") or "").split())
+    id_start = event_start_of(event_id)
+    start_text = str(args.get("start") or "").strip() or id_start
+    if not start_text or args.get("summary") is None:
+        raise ToolFailure(
+            "invalid_arguments",
+            "Pass summary and start: the title and the start of the event as check_calendar "
+            "lists them (an event without a title has the summary \"\"). They are what the "
+            "person is asked to approve, and an event is only deleted when they are its own.",
+        )
+    when = caltext.read_when(start_text)
+    if when is None:
+        raise ToolFailure(
+            "invalid_date",
+            "start could not be read as a date. Pass the start of the event as "
+            "check_calendar lists it, for example 2026-03-15T14:00:00+01:00.",
+        )
+    in_id = caltext.read_when(id_start)
+    if in_id is not None and not caltext.same_start(in_id, when):
+        raise ToolFailure(
+            "invalid_arguments",
+            "start is not the start in event_id. Pass the id and the start of the same "
+            "entry of check_calendar.",
+        )
+    if in_id is not None:
+        # The id says the moment; `start` may say no more than the day.
+        when = caltext.more_exact(when, in_id)
+    named = str(args.get("calendar_name") or "").strip()
+    account = account_of(config)
+    log.info("delete_calendar_event: url=%s uid=%s calendar=%s scope=%s",
+             account.caldav_url, uid, named, scope)
+
+    try:
+        calendars = open_calendars(account, "delete_calendar_event")
+        if not calendars:
+            raise ToolFailure("no_calendars", "This account has no calendars.")
+        if named:
+            available = [c.name for c in calendars if c.name]
+            holding = [c for c in calendars if c.name and named.lower() in c.name.lower()]
+            if not holding:
+                raise unknown_calendar(named, available)
+            # 'Home' means Home, not Home Office as well.
+            calendars = [c for c in holding if c.name.lower() == named.lower()] or holding
+        calendars = [c for c in calendars if event_capable(c)]
+
+        found = find_event(calendars, uid)
+        if not found:
+            raise ToolFailure(
+                "event_not_found",
+                "No event with this id was found"
+                + (f" in the calendar '{shown(named)}'" if named else "")
+                + ". Nothing was deleted. Use the id of an event as check_calendar returns it; "
+                "an event further away than check_calendar's days_ahead is listed with a "
+                "larger days_ahead.",
+            )
+        cal, address, text, etag = found
+        calendar = cal.name or "Default"
+        others = also_holding(calendars, cal, uid)
+        if others:
+            raise ToolFailure(
+                "calendar_required",
+                "An event with this id is in more than one calendar: "
+                f"{name_list([calendar, *others])}. Nothing was deleted. "
+                "Pass calendar_name with the full name of the one that is meant.",
+            )
+
+        try:
+            series = caltext.Series(text, uid)
+            if len(caltext.uids_in(text)) != 1:
+                raise ValueError("the address holds more than this event")
+            occurrence = series.occurrence(when) if series.repeats else None
+        except caltext.NotOneDate as e:
+            raise ToolFailure(
+                "start_not_exact",
+                f"The event takes place more than once at {caltext.when_text(when)}: "
+                f"{', '.join(e.starts)}. Nothing was deleted. Pass the start of the date that is "
+                "meant, with its time and zone, exactly as check_calendar lists it.",
+            ) from None
+        except Exception as e:
+            log.error("delete_calendar_event: the event could not be read: %s\n%s",
+                      e, traceback.format_exc())
+            raise internal_failure("delete_calendar_event") from None
+
+        # What the call named must be what is there.
+        own_start = caltext.when_text(series.start)
+        what_is_there = (
+            (f"'{shown(series.summary)}'" if series.summary.strip() else "an event without a title")
+            + (f", which repeats {series.rule}" if series.repeats else f" on {own_start}")
+            + f", in the calendar '{shown(calendar)}'"
+        )
+        # One date may be named as it is listed (it can have a title of its
+        # own) or as the series; the whole series only by its own title.
+        titles = [series.summary]
+        if occurrence is not None and scope != WHOLE_SERIES:
+            titles.append(str(occurrence.get("SUMMARY", "")))
+        if not any(same_title(named_title, title) for title in titles):
+            raise ToolFailure(
+                "event_mismatch",
+                f"The event with this id is {what_is_there}, not '{shown(named_title)}'. "
+                "Nothing was deleted. Look at the calendar again and pass the summary and "
+                "the start of the event that is meant.",
+            )
+        if occurrence is None and not (
+            series.start is not None and caltext.same_start(series.start, when)
+            and (not series.repeats or scope == WHOLE_SERIES)
+        ):
+            if series.repeats:
+                coming = series.coming()
+                raise ToolFailure(
+                    "occurrence_not_found",
+                    f"The event {what_is_there} does not take place at {caltext.when_text(when)}. "
+                    "Nothing was deleted. "
+                    + (f"Its next dates: {', '.join(coming)}. " if coming else "")
+                    + "Pass the start of the date that is meant, as check_calendar lists it.",
+                )
+            raise ToolFailure(
+                "event_mismatch",
+                f"The event with this id is {what_is_there}; it does not start at "
+                f"{caltext.when_text(when)}. Nothing was deleted. Look at the calendar again "
+                "and pass the start of the event that is meant.",
+            )
+
+        if series.repeats and scope is None:
+            coming = series.coming()
+            raise ToolFailure(
+                "scope_required",
+                f"{what_is_there[0].upper() + what_is_there[1:]} is a repeating event. Nothing was "
+                "deleted. "
+                + (f"Its next dates: {', '.join(coming)}. " if coming else "")
+                + "Ask the person whether only the date at "
+                f"{caltext.when_text(caltext.start_of(occurrence) if occurrence is not None else when)} "
+                "is to go or the whole series with every date, then call again with scope "
+                "this_occurrence or whole_series. Never choose whole_series yourself.",
+            )
+
+        # One date of a series: the series stays, without that date.
+        changed = None
+        if series.repeats and scope == THIS_OCCURRENCE:
+            try:
+                changed = series.without(occurrence)
+            except caltext.ChangedWithLaterDates:
+                raise ToolFailure(
+                    "occurrence_not_deletable",
+                    f"The date at {caltext.when_text(caltext.start_of(occurrence))} of {what_is_there} "
+                    "was changed together with every date after it. Taking it out alone would "
+                    "change the later dates too, so nothing was deleted. This one date has to be "
+                    "deleted in the calendar app.",
+                ) from None
+            except caltext.NotTakenOutCleanly as e:
+                log.error("delete_calendar_event: the date could not be taken out alone: %s", e)
+                raise ToolFailure(
+                    "occurrence_not_deletable",
+                    f"The date at {caltext.when_text(caltext.start_of(occurrence))} of {what_is_there} "
+                    "could not be taken out without touching the event's other dates, so nothing "
+                    "was deleted. This one date has to be deleted in the calendar app.",
+                ) from None
+            except Exception as e:
+                log.error("delete_calendar_event: the date could not be taken out: %s\n%s",
+                          e, traceback.format_exc())
+                raise internal_failure("delete_calendar_event") from None
+
+        headers = {"If-Match": etag} if etag else {}
+        if not etag:
+            # The server gave no version to hold it to: at least the event
+            # is still, right now, the one that was looked at.
+            again = cal.client.request(address)
+            if again.status in (404, 410):
+                raise ToolFailure(
+                    "event_not_found",
+                    "The event is no longer there: it was deleted somewhere else in the meantime.",
+                )
+            if again.status != 200 or again.raw != text:
+                raise ToolFailure(
+                    "event_changed",
+                    "The event was changed somewhere else at the same moment. Nothing was "
+                    "deleted. Look at the event again and repeat the call if it is still to go.",
+                )
+        try:
+            if changed is not None:
+                response = cal.client.put(
+                    address, changed, {**headers, "Content-Type": 'text/calendar; charset="utf-8"'}
+                )
+            else:
+                response = cal.client.request(address, "DELETE", "", headers)
+            status = response.status
+        except caldav.lib.error.AuthorizationError as e:
+            # The library reports 401 and 403 alike.  The account was let in
+            # a moment ago: unless the server says it no longer is, it is
+            # this event that may not be deleted.
+            log.warning("delete_calendar_event: the server refused: %s", e)
+            if "unauthor" in str(getattr(e, "reason", "")).lower():
+                raise
+            status = 403
+        if status in (404, 410):
+            raise ToolFailure(
+                "event_not_found",
+                "The event is no longer there: it was deleted somewhere else in the meantime.",
+            )
+        if status == 412:
+            raise ToolFailure(
+                "event_changed",
+                "The event was changed somewhere else at the same moment. Nothing was "
+                "deleted. Look at the event again and repeat the call if it is still to go.",
+            )
+        if status in (403, 405):
+            raise ToolFailure(
+                "event_not_deletable",
+                f"The event {what_is_there} cannot be deleted from here: the calendar can only "
+                "be read (a subscribed calendar, or one someone else shares without the right "
+                "to change it), or it is an invitation only its organiser can remove. Nothing "
+                "was deleted.",
+            )
+        if status not in (200, 201, 202, 204):
+            log.error("delete_calendar_event: the server answered %s: %.500s",
+                      status, getattr(response, "raw", ""))
+            raise ToolFailure(
+                "delete_refused",
+                f"The calendar server refused to delete the event (it answered {status}). "
+                "Nothing was deleted. Try again later; if it keeps refusing, the event has to "
+                "be deleted in the calendar app.",
+            )
+
+        # Look again: an answer that sounds like yes is not yet the event
+        # being gone (a server that sends the request somewhere else
+        # answers 200 to something that was never a deletion).
+        still_there = False
+        try:
+            now_there = cal.client.request(address)
+            if now_there.status == 200 and uid in caltext.uids_in(now_there.raw):
+                still_there = changed is None or (
+                    caltext.Series(now_there.raw, uid).occurrence(caltext.start_of(occurrence)) is not None
+                )
+        except Exception as e:
+            log.warning("delete_calendar_event: could not look again after deleting: %s", type(e).__name__)
+        if still_there:
+            log.error("delete_calendar_event: the server answered %s but the event is still there", status)
+            raise ToolFailure(
+                "delete_not_confirmed",
+                f"The calendar server answered as if it had deleted it, but {what_is_there} is "
+                "still in the calendar as before. Look at the calendar again before trying once "
+                "more; if it stays, the event has to be deleted in the calendar app.",
+            )
+
+        result: dict = {"ok": True, "uid": uid, "summary": series.summary, "calendar": calendar}
+        if changed is not None or (series.repeats and scope == THIS_OCCURRENCE):
+            gone = caltext.when_text(caltext.start_of(occurrence))
+            result.update({
+                "deleted": "occurrence",
+                "summary": str(occurrence.get("SUMMARY", "")) or series.summary,
+                "start": gone,
+                # Whether the event still takes place on other dates.
+                "series_continues": changed is not None,
+                "message": (
+                    f"Only the date at {gone} was deleted; the other dates of the repeating "
+                    "event stay." if changed is not None else
+                    f"The date at {gone} was deleted. It was the last date of the repeating "
+                    "event, so the event is gone."
+                ),
+            })
+        elif series.repeats:
+            result.update({
+                "deleted": "series",
+                "start": own_start,
+                "repeated": series.rule,
+                "message": "The whole repeating event was deleted, with every date, past and coming.",
+            })
+        else:
+            result.update({
+                "deleted": "event",
+                "start": own_start,
+                "message": "The event was deleted.",
+            })
+        result["message"] += " It cannot be brought back from here."
+        if series.invited:
+            result["invited"] = series.invited
+            result["message"] += (
+                " Other people were invited to it; the calendar server may tell them that it "
+                "was cancelled or that the person no longer takes part."
+            )
+        log.info("delete_calendar_event: deleted=%s", result["deleted"])
+        return json.dumps(result)
+
+    except Exception as e:
+        raise visible_failure("delete_calendar_event", e, calendar_failure(account)) from None
+
+
 # ── Trying the connection ────────────────────────────────────────────────────
 
 
@@ -3286,6 +3667,8 @@ class PimCapabilityServicer(capability_pb2_grpc.CapabilityServicer):
                     result = handle_create_calendar_event(args, config)
                 elif tool_name == "update_calendar_event":
                     result = handle_update_calendar_event(args, config)
+                elif tool_name == "delete_calendar_event":
+                    result = handle_delete_calendar_event(args, config)
                 elif tool_name == "check_connection":
                     result = handle_check_connection(args, config)
                 else:

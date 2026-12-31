@@ -4,7 +4,7 @@ Mail and calendar for a Selu, at any provider that works with the usual
 standards and lets a program sign in with a password: IMAP for reading,
 SMTP for sending, CalDAV for the calendar. Check, read, search and send
 mail, read what is inside attachments, watch the inbox, list calendars,
-read, create and change events.
+read, create, change and delete events.
 
 German name: **E-Mail & Kalender**. Skill id: `pim-mail`.
 
@@ -175,7 +175,7 @@ worked around.
   and tools), `providers.py` (the providers and what a person's settings
   mean), `net.py` (reaching a mail server), `mailtext.py` (the text and
   links of a mail), `attachments.py` (reading files), `caltext.py`
-  (changing an event), `tests/`
+  (changing an event, taking one date out of a repeating event), `tests/`
 - `i18n/` — names and descriptions in English and German
 
 ## Tools
@@ -192,6 +192,7 @@ worked around.
 | `check_calendar` | read | Upcoming events, each with location, notes and reminders |
 | `create_calendar_event` | write | Creates an event, with location, notes and reminders (asks first) |
 | `update_calendar_event` | write | Changes the reminders, location, notes or title of an event (asks first) |
+| `delete_calendar_event` | destructive | Deletes an event, or one date of a repeating event (asks every time, names the event) |
 | `check_connection` | read | Tries reading, sending and the calendar without touching anything, and says what the provider needs |
 
 A mail's id is `<folder>:<UIDVALIDITY>:<UID>` (for example
@@ -368,7 +369,10 @@ scans and pictures are answered with a sentence instead of text.
 `check_calendar` returns for each event `id`, `uid`, `summary`, `start`,
 `end`, `all_day`, `calendar`, `status`, `attendees`, `location`,
 `description` (the first 2000 characters; `description_cut: true` when there
-is more) and `reminders`.
+is more), `reminders` and `repeats` (true for one date of a repeating
+event). A calendar that could not be read is never passed over: it is named
+in `calendars_not_read` with the reason, and `note` says that its events
+are missing. When no calendar answers, the call fails.
 
 A reminder is an alert at a number of minutes before the start:
 
@@ -403,6 +407,65 @@ or empty stays as it is; `reminders` replaces the alerts the event has.
   `clear` names `reminders`.
 - An invitation from someone else takes reminders; the server may refuse a new
   title or place for it (`event_not_editable`).
+
+### Deleting an event
+
+`delete_calendar_event` deletes an event, or one date of a repeating event.
+What is deleted is gone; there is nothing to take it back with. Its risk
+class is `destructive`: Selu asks the person every time, never offers "just
+do it from now on" for it, and a spoken yes is not enough.
+
+| Argument | | |
+| --- | --- | --- |
+| `event_id` | required | the event's `id` from `check_calendar` |
+| `summary` | required | its title, as listed |
+| `start` | required | its start, as listed; for a repeating event the start of the date that is meant |
+| `calendar_name` | optional | the calendar it is in; without it every calendar is looked through |
+| `scope` | repeating events only | `this_occurrence`: only the date in `start`. `whole_series`: every date |
+
+- **What the person is asked.** Selu shows a sentence the model writes
+  (`_approval_message`; Selu cuts it after 80 bytes) and, under "Details",
+  the call's arguments. The tool description and the prompts tell the model
+  to name title, date and time, and calendar in that sentence. The skill
+  cannot write the sentence itself, so it makes the arguments carry the
+  same: `summary` and `start` are required, and nothing is deleted unless
+  the event on the server has that title and starts then (`event_mismatch`).
+  An event is never deleted under another event's name: an event without a
+  title is named by an empty `summary`, and a whole series by its own title,
+  not by that of one of its dates. The start in the `event_id` of a
+  repeating event's entry is the exact one; a `start` that fits more than
+  one date (a day on which the event takes place twice) deletes nothing
+  (`start_not_exact`).
+- **A repeating event** (`repeats: true` in `check_calendar`) is not deleted
+  without `scope`: the answer (`scope_required`) says what the event is, how
+  it repeats and its next dates, so that the model can ask. `this_occurrence`
+  writes the event back with that date excluded (`EXDATE`, in the form the
+  event writes its own start) and without what was changed for that date
+  alone; every other line stays as it was. A date the event does not take
+  place on is refused (`occurrence_not_found`). When the last date goes, the
+  event goes. `whole_series` removes the event with every date, past and
+  coming; the tool never chooses it by itself.
+- **One date and no other.** Before the changed series is written it is
+  read again: the date must be gone and every other date within 400 days
+  must be where it was. If not, nothing is written
+  (`occurrence_not_deletable`); the same when the date was changed together
+  with every later one (`RANGE=THISANDFUTURE`).
+- It is sent with `If-Match`: an event changed elsewhere in the same moment
+  is not deleted (`event_changed`). A server that gives no ETag is asked for
+  the event again right before, and the text must be the same.
+- **Afterwards the event is looked for once more.** A server that answers
+  yes while the event is still there (one that sends the request on, for
+  example) gets `delete_not_confirmed` instead of a result.
+- **When nothing was deleted** the answer is an error with a sentence of its
+  own, never a result — Selu writes a result down as done: `event_not_found`,
+  `event_not_deletable` (a calendar that can only be read: subscribed, or
+  shared without the right to change it; or an invitation only its organiser
+  can remove), `delete_refused` (the server answered with an error; the
+  sentence carries its status), `calendar_required` (the id is in more than
+  one calendar), `calendar_unavailable`.
+- The result says what went: `deleted` is `event`, `occurrence` or `series`,
+  with `summary`, `start`, `calendar` and a `message`; `invited` when other
+  people were on the event, since the calendar server may tell them.
 
 ## Tests
 

@@ -8,9 +8,10 @@ agent:
     IONOS, STRATO oder ein eigener Server. Dein Selu bemerkt dann neue
     E-Mails, liest und durchsucht dein Postfach, öffnet Anhänge, sendet eine
     E-Mail, sobald du zugestimmt hast, und zeigt, erstellt und ändert Termine
-    mit Erinnerungen. Du trägst deine Adresse und dein Passwort ein; jede
-    Person im Haushalt verbindet ihr eigenes Postfach. E-Mails und Termine
-    werden nie gelöscht.
+    mit Erinnerungen. Einen Termin löscht es nur, wenn du darum bittest und
+    genau diesem Termin zugestimmt hast. Du trägst deine Adresse und dein
+    Passwort ein; jede Person im Haushalt verbindet ihr eigenes Postfach.
+    E-Mails werden nie gelöscht.
 
 capabilities:
   pim:
@@ -45,6 +46,9 @@ capabilities:
       update_calendar_event:
         display_name: Kalendereintrag ändern
         description: Ändere nach Bestätigung Erinnerungen, Ort, Notizen oder Titel eines bestehenden Kalendereintrags.
+      delete_calendar_event:
+        display_name: Kalendereintrag löschen
+        description: Lösche nach deiner Zustimmung einen Kalendereintrag oder einen einzelnen Termin einer Serie. Was gelöscht ist, lässt sich nicht zurückholen.
       check_connection:
         display_name: Verbindung prüfen
         description: Probiere die Verbindung zu deinem Postfach und Kalender aus, ohne etwas zu lesen oder zu ändern, und sage, was dein Anbieter braucht, wenn ein Teil nicht funktioniert.
@@ -91,3 +95,6 @@ approval:
     pim__update_calendar_event:
       label: Kalendereintrag ändern
       message: Ich möchte diesen Kalendereintrag für dich ändern.
+    pim__delete_calendar_event:
+      label: Kalendereintrag löschen
+      message: Ich möchte diesen Kalendereintrag für dich löschen. Er lässt sich nicht zurückholen.

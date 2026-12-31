@@ -2,8 +2,8 @@
 
 It answers what the `caldav` library asks an account for: who the user is,
 where the calendars are, which there are, the events of one, and one event
-by its address (GET), and it takes an event (PUT) the way calendar servers
-do: with ETags, `If-Match` and `If-None-Match`.  The capability talks to it
+by its address (GET), and it takes an event (PUT) and removes one (DELETE)
+the way calendar servers do: with ETags, `If-Match` and `If-None-Match`.  The capability talks to it
 over HTTP with the real library; nothing leaves the machine.
 
 Calendar servers differ in where they say these things.  `discovery` makes
@@ -19,6 +19,7 @@ the stand-in one of them:
 import base64
 import re
 import threading
+import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from xml.sax.saxutils import escape
@@ -66,6 +67,23 @@ class FakeCalDavServer:
         self.uid_search_works = False
         # Called once before the next PUT is looked at: a change from elsewhere.
         self.before_put = None
+        # The same before the next DELETE.
+        self.before_delete = None
+        # What the server answers a method with instead of doing it: a
+        # status by method ({"DELETE": 500}), for a server that refuses.
+        self.answers_with: dict[str, int] = {}
+        # How long the server takes before it answers anything, in seconds.
+        self.slow = 0.0
+        # Calendars (by slug) whose events the server fails to list.
+        self.unreadable: set[str] = set()
+        # Methods the server sends on to the same address instead of doing
+        # them (302), as one does that moved or wants another host name.
+        self.sends_on: set[str] = set()
+        # A server that gives an event no version (no ETag).
+        self.versions = True
+        # Called with (method, path) for every request before it is
+        # answered: for a change from elsewhere at an exact moment.
+        self.on_request = None
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -102,6 +120,10 @@ class FakeCalDavServer:
                 body = self.body()
                 self.path = urllib.parse.unquote(self.path)
                 fake.requests.append((self.command, self.path, dict(self.headers)))
+                if fake.on_request is not None:
+                    fake.on_request(self.command, self.path)
+                if fake.slow:
+                    time.sleep(fake.slow)
                 given = self.headers.get("Authorization", "")
                 if given.lower().startswith("basic "):
                     user, _, password = base64.b64decode(given[6:]).decode("utf-8").partition(":")
@@ -184,6 +206,8 @@ class FakeCalDavServer:
                 calendar, filename = self.where()
                 if calendar is None or filename is not None:
                     return self.answer(404)
+                if calendar.slug in fake.unreadable:
+                    return self.answer(500, "internal error", "text/plain")
                 if "prop-filter" in body and not fake.uid_search_works:
                     return self.multistatus([])
                 self.multistatus([
@@ -206,7 +230,7 @@ class FakeCalDavServer:
                     return self.answer(404, "not found", "text/plain")
                 self.answer(
                     200, calendar.text(filename), "text/calendar; charset=utf-8",
-                    {"ETag": calendar.etag(filename)},
+                    {"ETag": calendar.etag(filename)} if fake.versions else None,
                 )
 
             def do_PUT(self):
@@ -221,6 +245,10 @@ class FakeCalDavServer:
                     return self.answer(404)
                 if calendar.read_only:
                     return self.answer(403, "forbidden", "text/plain")
+                if "PUT" in fake.answers_with:
+                    return self.answer(fake.answers_with["PUT"], "not now", "text/plain")
+                if "PUT" in fake.sends_on:
+                    return self.answer(302, headers={"Location": urllib.parse.quote(self.path)})
                 expected = self.headers.get("If-Match")
                 exists = filename in calendar.events
                 if expected and (not exists or expected != calendar.etag(filename)):
@@ -230,8 +258,31 @@ class FakeCalDavServer:
                 calendar.put(filename, body)
                 self.answer(204 if exists else 201, headers={"ETag": calendar.etag(filename)})
 
+            def do_DELETE(self):
+                if self.handle_one() is None:
+                    return
+                if fake.before_delete is not None:
+                    change, fake.before_delete = fake.before_delete, None
+                    change()
+                calendar, filename = self.where()
+                if calendar is None or filename not in calendar.events:
+                    return self.answer(404, "not found", "text/plain")
+                if calendar.read_only:
+                    return self.answer(403, "forbidden", "text/plain")
+                if "DELETE" in fake.answers_with:
+                    return self.answer(fake.answers_with["DELETE"], "not now", "text/plain")
+                if "DELETE" in fake.sends_on:
+                    return self.answer(302, headers={"Location": urllib.parse.quote(self.path)})
+                expected = self.headers.get("If-Match")
+                if expected and expected != calendar.etag(filename):
+                    return self.answer(412)
+                del calendar.events[filename]
+                self.answer(204)
+
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
+        # A client that stopped waiting and hung up is nothing to report.
+        self.server.handle_error = lambda request, client_address: None
         self.port = self.server.server_address[1]
         if tls is not None:
             # Encrypted, as a provider's calendar is: reached through the
@@ -243,6 +294,9 @@ class FakeCalDavServer:
 
     def puts(self) -> list[tuple[str, str, dict]]:
         return [request for request in self.requests if request[0] == "PUT"]
+
+    def deletes(self) -> list[tuple[str, str, dict]]:
+        return [request for request in self.requests if request[0] == "DELETE"]
 
     def stop(self) -> None:
         self.server.shutdown()

@@ -7,9 +7,10 @@ long_description: >
   mailbox.org, Fastmail, T-Online, freenet, mail.de, IONOS, STRATO, or a
   server of your own. Your Selu then notices new email, reads and searches
   your mailbox, opens attachments, sends an email once you have agreed, and
-  shows, creates and changes calendar events with reminders. You enter your
-  address and password; each person in a household connects their own
-  mailbox. It never deletes email or events.
+  shows, creates and changes calendar events with reminders. It deletes a
+  calendar event only when you ask for it and have agreed to exactly that
+  event. You enter your address and password; each person in a household
+  connects their own mailbox. It never deletes email.
 i18n:
   default_locale: en
   supported_locales:

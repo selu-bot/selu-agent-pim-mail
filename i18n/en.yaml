@@ -7,9 +7,10 @@ agent:
     mailbox.org, Fastmail, T-Online, freenet, mail.de, IONOS, STRATO, or a
     server of your own. Your Selu then notices new email, reads and searches
     your mailbox, opens attachments, sends an email once you have agreed, and
-    shows, creates and changes calendar events with reminders. You enter your
-    address and password; each person in a household connects their own
-    mailbox. It never deletes email or events.
+    shows, creates and changes calendar events with reminders. It deletes a
+    calendar event only when you ask for it and have agreed to exactly that
+    event. You enter your address and password; each person in a household
+    connects their own mailbox. It never deletes email.
 
 capabilities:
   pim:
@@ -44,6 +45,9 @@ capabilities:
       update_calendar_event:
         display_name: Change calendar event
         description: Change the reminders, location, notes or title of an existing calendar event after user confirmation.
+      delete_calendar_event:
+        display_name: Delete calendar event
+        description: Delete a calendar event, or one date of a repeating event, after you have agreed. What is deleted cannot be brought back.
       check_connection:
         display_name: Check connection
         description: Try the connection to your mailbox and calendar without reading or changing anything, and say what your provider needs when a part does not work.
@@ -90,3 +94,6 @@ approval:
     pim__update_calendar_event:
       label: Change calendar event
       message: I want to change this calendar event for you.
+    pim__delete_calendar_event:
+      label: Delete calendar event
+      message: I want to delete this calendar event for you. It cannot be brought back.
