@@ -1,0 +1,19 @@
+id: pim-mail
+name: Mail & Calendar
+description: Reads and sends your email and keeps your calendar, at GMX, WEB.DE, Posteo, mailbox.org and other providers.
+long_description: >
+  Connects your Selu to your own mailbox and calendar at a provider that
+  works with the usual standards (IMAP, SMTP, CalDAV): GMX, WEB.DE, Posteo,
+  mailbox.org, Fastmail, T-Online, freenet, mail.de, IONOS, STRATO, or a
+  server of your own. Your Selu then notices new email, reads and searches
+  your mailbox, opens attachments, sends an email once you have agreed, and
+  shows, creates and changes calendar events with reminders. You enter your
+  address and password; each person in a household connects their own
+  mailbox. It never deletes email or events.
+i18n:
+  default_locale: en
+  supported_locales:
+    - en
+    - de
+capabilities:
+  - id: pim

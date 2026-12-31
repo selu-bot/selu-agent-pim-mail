@@ -1,0 +1,92 @@
+agent:
+  name: Mail & Calendar
+  description: Reads and sends your email and keeps your calendar, at GMX, WEB.DE, Posteo, mailbox.org and other providers.
+  long_description: >
+    Connects your Selu to your own mailbox and calendar at a provider that
+    works with the usual standards (IMAP, SMTP, CalDAV): GMX, WEB.DE, Posteo,
+    mailbox.org, Fastmail, T-Online, freenet, mail.de, IONOS, STRATO, or a
+    server of your own. Your Selu then notices new email, reads and searches
+    your mailbox, opens attachments, sends an email once you have agreed, and
+    shows, creates and changes calendar events with reminders. You enter your
+    address and password; each person in a household connects their own
+    mailbox. It never deletes email or events.
+
+capabilities:
+  pim:
+    tools:
+      check_email:
+        display_name: Check email
+        description: Check mailbox folders and return email summaries, optionally filtered by date or unread status.
+      get_email:
+        display_name: Read email
+        description: Read a specific email in full, in whichever folder it is, by the id from an email list.
+      get_attachment:
+        display_name: Read attachment
+        description: Read what is inside an email attachment as text - PDF (also scans), Word, Excel, text, invitations, contact cards and more.
+      send_email:
+        display_name: Send email
+        description: Hand an email to your provider's mail server after explicit user confirmation, keep a copy in the folder for sent mail, and support optional attachments; acceptance does not confirm recipient delivery.
+      search_emails:
+        display_name: Search emails
+        description: Search emails by sender, subject, text, date range, and folder.
+      watch_inbox:
+        display_name: Watch inbox
+        description: Reports new emails the moment they arrive, so Selu can keep an eye on your inbox.
+      list_calendars:
+        display_name: List calendars
+        description: List available calendars and their names.
+      check_calendar:
+        display_name: Check calendar
+        description: Show upcoming calendar events for the next days.
+      create_calendar_event:
+        display_name: Create calendar event
+        description: Create a new calendar event after user confirmation, with location, notes and reminders.
+      update_calendar_event:
+        display_name: Change calendar event
+        description: Change the reminders, location, notes or title of an existing calendar event after user confirmation.
+      check_connection:
+        display_name: Check connection
+        description: Try the connection to your mailbox and calendar without reading or changing anything, and say what your provider needs when a part does not work.
+    credentials:
+      EMAIL_ADDRESS:
+        label: "Email address"
+        description: "The address of your mailbox, for example name@gmx.de. Where your mail is follows from it."
+      PASSWORD:
+        label: "Password"
+        description: "The password of the mailbox. Where your provider wants an app password from a program (with two-step sign-in, mostly), that one."
+      PROVIDER:
+        label: "Provider"
+        description: "Leave empty when your address ends in your provider's name, like name@gmx.de. Otherwise one of: GMX, GMX.com, WEB.DE, Posteo, mailbox.org, Fastmail, T-Online, freenet, mail.de, IONOS, IONOS.com, IONOS UK, STRATO. For a server of your own: custom."
+      CALENDAR:
+        label: "Calendar"
+        description: "on or off. Empty: the calendar is used where your provider has one that needs nothing more. off: mail only."
+      CALENDAR_PASSWORD:
+        label: "Calendar password"
+        description: "Only where the calendar wants a password of its own (GMX, WEB.DE, mailbox.org with two-step sign-in). Empty: the password above."
+      DEFAULT_CALENDAR:
+        label: "Default calendar"
+        description: "The name of the calendar new events go to when you name none, for example “Private”."
+      LOGIN_NAME:
+        label: "Login name"
+        description: "Only when you sign in with something other than your email address. Empty: the email address."
+      IMAP_SERVER:
+        label: "Own server: incoming mail"
+        description: "Only for a server of your own: the IMAP server, like mail.example.org (port 993) or mail.example.org:143. An administrator has to allow the address for this skill first."
+      SMTP_SERVER:
+        label: "Own server: outgoing mail"
+        description: "Only for a server of your own: the SMTP server, like mail.example.org (port 587) or mail.example.org:465."
+      CALDAV_URL:
+        label: "Calendar address"
+        description: "Only when your calendar has an address of its own (CalDAV), like https://dav.example.org/. Empty: your provider's calendar."
+
+approval:
+  tools:
+    pim__send_email:
+      label: Send email
+      message: I want to send this email for you.
+    pim__create_calendar_event:
+      label: Create calendar event
+      message: I want to create this calendar event for you.
+    pim__update_calendar_event:
+      label: Change calendar event
+      message: I want to change this calendar event for you.

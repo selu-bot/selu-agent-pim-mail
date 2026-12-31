@@ -1,0 +1,93 @@
+agent:
+  name: E-Mail & Kalender
+  description: Liest und sendet deine E-Mails und führt deinen Kalender, bei GMX, WEB.DE, Posteo, mailbox.org und weiteren Anbietern.
+  long_description: >
+    Verbindet dein Selu mit deinem eigenen Postfach und Kalender bei einem
+    Anbieter, der mit den üblichen Standards arbeitet (IMAP, SMTP, CalDAV):
+    GMX, WEB.DE, Posteo, mailbox.org, Fastmail, T-Online, freenet, mail.de,
+    IONOS, STRATO oder ein eigener Server. Dein Selu bemerkt dann neue
+    E-Mails, liest und durchsucht dein Postfach, öffnet Anhänge, sendet eine
+    E-Mail, sobald du zugestimmt hast, und zeigt, erstellt und ändert Termine
+    mit Erinnerungen. Du trägst deine Adresse und dein Passwort ein; jede
+    Person im Haushalt verbindet ihr eigenes Postfach. E-Mails und Termine
+    werden nie gelöscht.
+
+capabilities:
+  pim:
+    tools:
+      check_email:
+        display_name: E-Mails prüfen
+        description: Prüfe Mailbox-Ordner und liefere E-Mail-Zusammenfassungen, optional nach Datum oder Ungelesen-Status gefiltert.
+      get_email:
+        display_name: E-Mail lesen
+        description: Lies eine konkrete E-Mail vollständig, in welchem Ordner sie auch liegt, anhand der ID aus einer E-Mail-Liste.
+      get_attachment:
+        display_name: Anhang lesen
+        description: Lies den Inhalt eines E-Mail-Anhangs als Text - PDF (auch Scans), Word, Excel, Text, Einladungen, Kontaktkarten und mehr.
+      send_email:
+        display_name: E-Mail senden
+        description: Übergib eine E-Mail nach expliziter Nutzerbestätigung an den Mailserver deines Anbieters, speichere eine Kopie im Ordner für gesendete E-Mails und unterstütze optionale Anhänge; die Annahme bestätigt keine Zustellung.
+      search_emails:
+        display_name: E-Mails suchen
+        description: Suche E-Mails nach Absender, Betreff, Text, Zeitraum und Ordner.
+      watch_inbox:
+        display_name: Posteingang beobachten
+        description: Meldet neue E-Mails, sobald sie eintreffen, damit Selu deinen Posteingang im Blick behält.
+      list_calendars:
+        display_name: Kalender auflisten
+        description: Liste verfügbare Kalender und ihre Namen auf.
+      check_calendar:
+        display_name: Kalender prüfen
+        description: Zeige anstehende Kalendertermine für die nächsten Tage.
+      create_calendar_event:
+        display_name: Kalendereintrag erstellen
+        description: Erstelle nach Bestätigung einen neuen Kalendereintrag, mit Ort, Notizen und Erinnerungen.
+      update_calendar_event:
+        display_name: Kalendereintrag ändern
+        description: Ändere nach Bestätigung Erinnerungen, Ort, Notizen oder Titel eines bestehenden Kalendereintrags.
+      check_connection:
+        display_name: Verbindung prüfen
+        description: Probiere die Verbindung zu deinem Postfach und Kalender aus, ohne etwas zu lesen oder zu ändern, und sage, was dein Anbieter braucht, wenn ein Teil nicht funktioniert.
+    credentials:
+      EMAIL_ADDRESS:
+        label: "E-Mail-Adresse"
+        description: "Die Adresse deines Postfachs, zum Beispiel name@gmx.de. Aus ihr ergibt sich, wo deine E-Mails liegen."
+      PASSWORD:
+        label: "Passwort"
+        description: "Das Passwort des Postfachs. Wo dein Anbieter von einem Programm ein App-Passwort verlangt (meist mit Zwei-Faktor-Anmeldung), dieses."
+      PROVIDER:
+        label: "Anbieter"
+        description: "Leer lassen, wenn deine Adresse auf den Namen deines Anbieters endet, wie name@gmx.de. Sonst einer von: GMX, GMX.com, WEB.DE, Posteo, mailbox.org, Fastmail, T-Online, freenet, mail.de, IONOS, IONOS.com, IONOS UK, STRATO. Für einen eigenen Server: custom."
+      CALENDAR:
+        label: "Kalender"
+        description: "an oder aus. Leer: Der Kalender wird genutzt, wo dein Anbieter einen hat, der nichts weiter braucht. aus: nur E-Mail."
+      CALENDAR_PASSWORD:
+        label: "Kalender-Passwort"
+        description: "Nur wo der Kalender ein eigenes Passwort verlangt (GMX, WEB.DE, mailbox.org mit Zwei-Faktor-Anmeldung). Leer: das Passwort oben."
+      DEFAULT_CALENDAR:
+        label: "Standardkalender"
+        description: "Der Name des Kalenders, in den neue Termine kommen, wenn du keinen nennst, zum Beispiel „Privat“."
+      LOGIN_NAME:
+        label: "Anmeldename"
+        description: "Nur wenn du dich mit etwas anderem als deiner E-Mail-Adresse anmeldest. Leer: die E-Mail-Adresse."
+      IMAP_SERVER:
+        label: "Eigener Server: eingehende E-Mails"
+        description: "Nur für einen eigenen Server: der IMAP-Server, etwa mail.example.org (Port 993) oder mail.example.org:143. Ein Administrator muss die Adresse zuerst für diesen Skill erlauben."
+      SMTP_SERVER:
+        label: "Eigener Server: ausgehende E-Mails"
+        description: "Nur für einen eigenen Server: der SMTP-Server, etwa mail.example.org (Port 587) oder mail.example.org:465."
+      CALDAV_URL:
+        label: "Kalender-Adresse"
+        description: "Nur wenn dein Kalender eine eigene Adresse hat (CalDAV), etwa https://dav.example.org/. Leer: der Kalender deines Anbieters."
+
+approval:
+  tools:
+    pim__send_email:
+      label: E-Mail senden
+      message: Ich möchte diese E-Mail für dich senden.
+    pim__create_calendar_event:
+      label: Kalendereintrag erstellen
+      message: Ich möchte diesen Kalendereintrag für dich erstellen.
+    pim__update_calendar_event:
+      label: Kalendereintrag ändern
+      message: Ich möchte diesen Kalendereintrag für dich ändern.

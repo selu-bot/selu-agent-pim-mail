@@ -1,0 +1,21 @@
+name: Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Builds the capability image and runs the tests inside it. They use
+      # in-process stand-ins for IMAP, SMTP, the calendar and Selu's proxy:
+      # no provider and no account is contacted.
+      - name: Run tests
+        run: scripts/test.sh
